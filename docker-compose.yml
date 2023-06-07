@@ -12,3 +12,10 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+  app:
+    build: .
+    ports: ["4018:4018"]
+    environment:
+      PORT: "4018"
+      DATABASE_URL: postgresql://progression:${DB_PASSWORD}@postgres:5432/ticketdesk
+      NODE_ENV: production
