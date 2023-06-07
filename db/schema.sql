@@ -1,0 +1,9 @@
+CREATE TABLE IF NOT EXISTS tickets (
+ id TEXT PRIMARY KEY,subject TEXT NOT NULL,customer_name TEXT NOT NULL,category TEXT NOT NULL,
+ priority TEXT NOT NULL CHECK(priority IN('LOW','NORMAL','HIGH')),status TEXT NOT NULL DEFAULT 'OPEN' CHECK(status IN('OPEN','WAITING_CUSTOMER','RESOLVED')),
+ assigned_to TEXT,revision INTEGER NOT NULL DEFAULT 1,remaining_ms BIGINT NOT NULL CHECK(remaining_ms>=0),due_at TIMESTAMPTZ,resolved_at TIMESTAMPTZ,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS ticket_messages(id TEXT PRIMARY KEY,ticket_id TEXT NOT NULL REFERENCES tickets(id),actor_id TEXT NOT NULL,actor_name TEXT NOT NULL,kind TEXT NOT NULL CHECK(kind IN('REPLY','INTERNAL_NOTE')),body TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE OR REPLACE FUNCTION validate_ticket_transition() RETURNS TRIGGER LANGUAGE plpgsql AS $$ BEGIN
+ IF OLD.status<>NEW.status AND NOT (
