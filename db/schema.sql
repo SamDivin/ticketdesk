@@ -12,3 +12,8 @@ CREATE OR REPLACE FUNCTION validate_ticket_transition() RETURNS TRIGGER LANGUAGE
  (OLD.status='RESOLVED' AND NEW.status='OPEN')) THEN RAISE EXCEPTION 'INVALID_TICKET_TRANSITION'; END IF;
  RETURN NEW;
 END; $$;
+DROP TRIGGER IF EXISTS ticket_transition_guard ON tickets;
+CREATE TRIGGER ticket_transition_guard BEFORE UPDATE ON tickets FOR EACH ROW EXECUTE FUNCTION validate_ticket_transition();
+CREATE OR REPLACE FUNCTION message_immutable() RETURNS TRIGGER LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'MESSAGE_IMMUTABLE'; END; $$;
+DROP TRIGGER IF EXISTS message_no_mutation ON ticket_messages;
+CREATE TRIGGER message_no_mutation BEFORE UPDATE OR DELETE ON ticket_messages FOR EACH ROW EXECUTE FUNCTION message_immutable();
