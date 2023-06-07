@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS tickets (
+ id TEXT PRIMARY KEY,subject TEXT NOT NULL,customer_name TEXT NOT NULL,category TEXT NOT NULL,
+ priority TEXT NOT NULL CHECK(priority IN('LOW','NORMAL','HIGH')),status TEXT NOT NULL DEFAULT 'OPEN' CHECK(status IN('OPEN','WAITING_CUSTOMER','RESOLVED')),
+ assigned_to TEXT,revision INTEGER NOT NULL DEFAULT 1,remaining_ms BIGINT NOT NULL CHECK(remaining_ms>=0),due_at TIMESTAMPTZ,resolved_at TIMESTAMPTZ,
