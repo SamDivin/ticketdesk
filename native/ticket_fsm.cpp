@@ -12,3 +12,8 @@ int main(int argc,char**argv){
   const std::string states[]={"OPEN","WAITING_CUSTOMER","RESOLVED"};
   const bool matrix[3][3]={{false,true,true},{true,false,true},{true,false,false}};
   for(int i=0;i<3;i++)for(int j=0;j<3;j++)assert(allowed(states[i],states[j])==matrix[i][j]);
+  assert(!allowed("INVALID","OPEN"));std::cout<<"C++20: all 9 transition cells passed\n";return 0;
+ }
+ if(argc!=3)return 2;
+ std::cout<<(allowed(argv[1],argv[2])?"ALLOW":"DENY")<<'\n';
+}
