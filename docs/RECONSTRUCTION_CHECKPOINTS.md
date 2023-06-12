@@ -65,3 +65,7 @@ These entries are generated curriculum labels, not contemporaneous work reports.
 - 61: 2023-06-11T09:27:15+02:00 · reconstructed snapshot checkpoint
 - 62: 2023-06-11T09:58:33+02:00 · reconstructed snapshot checkpoint
 - 63: 2023-06-11T19:52:13+02:00 · reconstructed snapshot checkpoint
+- 64: 2023-06-11T20:24:27+02:00 · reconstructed snapshot checkpoint
+- 65: 2023-06-11T21:11:51+02:00 · reconstructed snapshot checkpoint
+- 66: 2023-06-12T13:53:22+02:00 · reconstructed snapshot checkpoint
+- 67: 2023-06-12T14:16:47+02:00 · reconstructed snapshot checkpoint
