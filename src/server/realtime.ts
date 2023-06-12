@@ -4,3 +4,6 @@ type Handler={authenticate:(raw:string|undefined)=>Promise<Principal|null>;onCon
 const hubs=new WeakMap<HttpServer,{io:Server;current:Handler|null}>();
 export function attachHub(server:HttpServer,handler:Handler){
  let hub=hubs.get(server);
+ if(!hub){const io=new Server(server,{path:'/apps/ticketdesk/socket.io',serveClient:false,maxHttpBufferSize:16384,cors:{origin:true,credentials:true},allowRequest:(req,done)=>{let allowed=true;try{if(req.headers.origin)allowed=new URL(req.headers.origin).host===req.headers.host;}catch{allowed=false;}done(null,allowed);}});hub={io,current:null};hubs.set(server,hub);const ref=hub;
+  io.use(async(socket,next)=>{try{const raw=socket.handshake.auth?.token??socket.handshake.headers.cookie?.split(';').map(x=>x.trim()).find(x=>x.startsWith('ticketdesk_session='))?.split('=')[1];const user=await ref.current?.authenticate(typeof raw==='string'?raw:undefined);if(!user){next(Error('AUTHENTICATION_REQUIRED'));return;}socket.data.user=user;socket.data.rawToken=raw;socket.data.connectedAt=Date.now();next();}catch{next(Error('AUTHENTICATION_REQUIRED'));}});
+  io.on('connection',socket=>ref.current?.onConnection(socket));
