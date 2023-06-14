@@ -10,3 +10,15 @@ afterAll(async()=>{sockets.forEach(s=>s.disconnect());await service?.dispose();a
 describe('Deterministic ticket ownership',()=>{
  it('matches all nine C++20 transition cells',()=>{const states=['OPEN','WAITING_CUSTOMER','RESOLVED'],matrix=[[false,true,true],[true,false,true],[true,false,false]];states.forEach((a,i)=>states.forEach((b,j)=>expect(transitionAllowed(a,b)).toBe(matrix[i][j])));});
  it('requires authentication and pauses/resumes SLA without resetting it',async()=>{
+  expect((await request(host).get(base+'/tickets')).status).toBe(401);
+  let r=await read();expect(r.body.ticket.status).toBe('OPEN');
+  now+=600000;let p=await patch('WAITING_CUSTOMER',r.body.ticket.revision);expect(p.status).toBe(200);
+  r=await read();expect(Number(r.body.ticket.remaining_ms)).toBe(480000);expect(r.body.ticket.due_at).toBeNull();
+  now+=3600000;p=await patch('OPEN',r.body.ticket.revision);expect(p.status).toBe(200);r=await read();expect(new Date(r.body.ticket.due_at).getTime()-now).toBe(480000);
+ });
+ it('rejects simultaneous stale replies instead of silently accepting both',async()=>{
+  const r=await read(),revision=r.body.ticket.revision;
+  const replies=await Promise.all([emma,leo].map((token,i)=>request(host).post(base+'/tickets/TD-1048/messages').set('Authorization','Bearer '+token).send({kind:'REPLY',body:'Coordinated response '+i,expectedRevision:revision})));
+  expect(replies.map(x=>x.status).sort()).toEqual([201,409]);expect((await read()).body.messages).toHaveLength(1);
+  const next=await read();const note=await request(host).post(base+'/tickets/TD-1048/messages').set('Authorization','Bearer '+emma).send({kind:'INTERNAL_NOTE',body:'Private agent handover.',expectedRevision:next.body.ticket.revision});expect(note.status).toBe(201);
+  await expect(service.db.query("UPDATE ticket_messages SET body='rewrite'")).rejects.toThrow(/MESSAGE_IMMUTABLE/);
