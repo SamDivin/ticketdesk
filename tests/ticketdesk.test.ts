@@ -1,0 +1,12 @@
+import {beforeAll,afterAll,describe,it,expect} from 'vitest';import request from 'supertest';import express from 'express';import {createServer,type Server} from 'node:http';import {io,type Socket} from 'socket.io-client';import {createService} from '../src/server/service.js';import {transitionAllowed} from '../src/server/native.js';
+let service:Awaited<ReturnType<typeof createService>>,host:express.Express,server:Server,origin:string,emma:string,leo:string,now=Date.UTC(2023,5,1,9);
+const base='/apps/ticketdesk/api';const sockets:Socket[]=[];
+const read=()=>request(host).get(base+'/tickets/TD-1048').set('Authorization','Bearer '+emma);
+const patch=(status:string,revision:number)=>request(host).patch(base+'/tickets/TD-1048/status').set('Authorization','Bearer '+emma).send({status,expectedRevision:revision});
+function event<T=any>(socket:Socket,name:string,predicate:(value:T)=>boolean=()=>true):Promise<T>{return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{socket.off(name,listener);reject(Error('Timed out: '+name));},4000);function listener(value:T){if(predicate(value)){clearTimeout(timer);socket.off(name,listener);resolve(value);}}socket.on(name,listener);});}
+async function connect(token?:string){const socket=io(origin,{path:'/apps/ticketdesk/socket.io',transports:['websocket'],auth:token?{token}:{},forceNew:true,reconnection:false});sockets.push(socket);await event(socket,'connect');return socket;}
+beforeAll(async()=>{service=await createService(undefined,()=>now);host=express();host.use('/apps/ticketdesk',service.app);server=createServer(host);service.attachRealtime(server);await new Promise<void>(r=>server.listen(0,'127.0.0.1',r));origin='http://127.0.0.1:'+(server.address() as any).port;for(const id of ['emma','leo']){const r=await request(host).post(base+'/session').set('X-Requested-With','progression').send({userId:id,password:'demo-progress2023',channel:'mobile'});expect(r.status).toBe(201);if(id==='emma')emma=r.body.token;else leo=r.body.token;}},30000);
+afterAll(async()=>{sockets.forEach(s=>s.disconnect());await service?.dispose();await new Promise<void>(r=>server.close(()=>r()));});
+describe('Deterministic ticket ownership',()=>{
+ it('matches all nine C++20 transition cells',()=>{const states=['OPEN','WAITING_CUSTOMER','RESOLVED'],matrix=[[false,true,true],[true,false,true],[true,false,false]];states.forEach((a,i)=>states.forEach((b,j)=>expect(transitionAllowed(a,b)).toBe(matrix[i][j])));});
+ it('requires authentication and pauses/resumes SLA without resetting it',async()=>{
