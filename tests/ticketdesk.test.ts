@@ -22,3 +22,15 @@ describe('Deterministic ticket ownership',()=>{
   expect(replies.map(x=>x.status).sort()).toEqual([201,409]);expect((await read()).body.messages).toHaveLength(1);
   const next=await read();const note=await request(host).post(base+'/tickets/TD-1048/messages').set('Authorization','Bearer '+emma).send({kind:'INTERNAL_NOTE',body:'Private agent handover.',expectedRevision:next.body.ticket.revision});expect(note.status).toBe(201);
   await expect(service.db.query("UPDATE ticket_messages SET body='rewrite'")).rejects.toThrow(/MESSAGE_IMMUTABLE/);
+ });
+ it('enforces resolution transitions at native and SQL layers',async()=>{
+  let r=await read();expect((await patch('RESOLVED',r.body.ticket.revision)).status).toBe(200);r=await read();
+  expect((await patch('WAITING_CUSTOMER',r.body.ticket.revision)).body.error).toBe('INVALID_TRANSITION');
+  expect((await request(host).post(base+'/tickets/TD-1048/messages').set('Authorization','Bearer '+emma).send({kind:'REPLY',body:'Should not send',expectedRevision:r.body.ticket.revision})).body.error).toBe('REOPEN_BEFORE_REPLY');
+  await expect(service.db.query("UPDATE tickets SET status='WAITING_CUSTOMER' WHERE id='TD-1048'")).rejects.toThrow(/INVALID_TICKET_TRANSITION/);
+  expect((await patch('OPEN',r.body.ticket.revision)).status).toBe(200);
+  await expect(service.db.query('DELETE FROM activity')).rejects.toThrow(/AUDIT_IMMUTABLE/);
+ });
+});
+describe('Authenticated real-time collision awareness',()=>{
+ it('rejects an unauthenticated Socket.IO handshake',async()=>{const socket=io(origin,{path:'/apps/ticketdesk/socket.io',transports:['websocket'],forceNew:true,reconnection:false});sockets.push(socket);const error=await event<Error>(socket,'connect_error');expect(error.message).toBe('AUTHENTICATION_REQUIRED');socket.disconnect();});
