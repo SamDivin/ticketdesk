@@ -101,3 +101,7 @@ These entries are generated curriculum labels, not contemporaneous work reports.
 - 97: 2023-06-16T13:43:31+02:00 · reconstructed snapshot checkpoint
 - 98: 2023-06-16T14:43:31+02:00 · reconstructed snapshot checkpoint
 - 99: 2023-06-16T14:44:17+02:00 · reconstructed snapshot checkpoint
+- 100: 2023-06-16T14:48:48+02:00 · reconstructed snapshot checkpoint
+- 101: 2023-06-16T15:01:13+02:00 · reconstructed snapshot checkpoint
+- 102: 2023-06-16T15:27:04+02:00 · reconstructed snapshot checkpoint
+- 103: 2023-06-16T15:29:35+02:00 · reconstructed snapshot checkpoint
