@@ -34,3 +34,15 @@ describe('Deterministic ticket ownership',()=>{
 });
 describe('Authenticated real-time collision awareness',()=>{
  it('rejects an unauthenticated Socket.IO handshake',async()=>{const socket=io(origin,{path:'/apps/ticketdesk/socket.io',transports:['websocket'],forceNew:true,reconnection:false});sockets.push(socket);const error=await event<Error>(socket,'connect_error');expect(error.message).toBe('AUTHENTICATION_REQUIRED');socket.disconnect();});
+ it('warns both viewers, publishes composing state, emits committed updates and cleans up disconnects',async()=>{
+  const a=await connect(emma),b=await connect(leo);
+  const ack=(socket:Socket,data:unknown)=>new Promise<any>(r=>socket.emit('watch',data,r));
+  expect((await ack(a,{ticketId:'TD-1048',mode:'viewing'})).ok).toBe(true);
+  const collision=event<any>(a,'presence',p=>p.collision);
+  await ack(b,{ticketId:'TD-1048',mode:'viewing'});expect((await collision).agents).toHaveLength(2);
+  const composing=event<any>(a,'presence',p=>p.agents.some((x:any)=>x.id==='leo'&&x.mode==='composing'));
+  await ack(b,{ticketId:'TD-1048',mode:'composing'});expect((await composing).collision).toBe(true);
+  const update=event<any>(a,'ticket:changed');const current=await read();await patch('WAITING_CUSTOMER',current.body.ticket.revision);expect((await update).ticketId).toBe('TD-1048');
+  const cleanup=event<any>(a,'presence',p=>!p.collision&&p.agents.length===1);b.disconnect();expect((await cleanup).agents[0].id).toBe('emma');a.disconnect();
+ });
+});
