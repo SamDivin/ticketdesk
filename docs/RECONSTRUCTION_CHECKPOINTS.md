@@ -121,3 +121,4 @@ These entries are generated curriculum labels, not contemporaneous work reports.
 - 117: 2023-06-20T13:51:43+02:00 · reconstructed snapshot checkpoint
 - 118: 2023-06-20T14:27:20+02:00 · reconstructed snapshot checkpoint
 - 119: 2023-06-21T14:11:32+02:00 · reconstructed snapshot checkpoint
+- 120: 2023-06-21T14:30:21+02:00 · reconstructed snapshot checkpoint
